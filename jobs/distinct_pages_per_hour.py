@@ -17,20 +17,15 @@ from mapreduce import parse_line
 
 SORT_BY = "key"
 
-# "Optimization": remember what we have already sent so we do not send
-# the same page twice. Fewer pairs means a smaller shuffle!
-already_sent = set()
-
-
 def mapper(line):
+    # Looks at ONE line only and keeps no state: it must give the same
+    # output however the input is split, moved or re-run.
     request = parse_line(line)
     if request is None or not request["path"].lower().endswith(".html"):
         return
-    page = request["path"]
-    if page not in already_sent:
-        already_sent.add(page)
-        yield request["hour"], page
+    yield request["hour"], request["path"]
 
 
 def reducer(key, values):
-    return len(values)
+    # De-duplication belongs here: the reducer sees ALL pages of one hour.
+    return len(set(values))
